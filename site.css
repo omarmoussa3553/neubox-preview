@@ -187,10 +187,8 @@ footer nav a:hover{color:var(--mint)}footer .wrap{border-top:0}footer{border-top
 .split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:56px clamp(48px,8vw,140px);align-items:start}
 .split .side{position:sticky;top:112px}.split h1{font-size:clamp(42px,5.6vw,88px)}.split .lead{max-width:34ch}
 .aside{margin-top:28px;font-size:17px}.aside a,.reach a{transition:color .25s}.aside a{font-weight:600}.aside a:hover,.reach a:hover{color:var(--mintink)}
-.reach{margin-top:clamp(36px,3.6vw,52px);max-width:470px;border-radius:20px;padding:28px 30px 28px;color:#fff;display:grid;gap:30px;position:relative;overflow:hidden;isolation:isolate;box-shadow:0 26px 50px -22px rgba(18,60,148,.55)}
-.reach::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(120% 130% at 12% 0,rgba(255,255,255,.2),transparent 55%),linear-gradient(180deg,rgba(6,22,66,0) 40%,rgba(6,22,66,.38)),repeating-linear-gradient(90deg,#1a469f 0 9px,#2352b0 12px 20px,#123a8c 24px 29px,#1a469f 32px)}
-.reach a{color:#fff}.reach a:hover{color:var(--mint)}.reach p{margin:0;display:grid;gap:4px;justify-items:start;font:500 15.5px/1.5 Inter,sans-serif}.reach .top{display:flex;justify-content:space-between;align-items:center}.reach .lg{width:112px;height:27px;color:#fff}.reach .in{padding:10px;margin:-10px}.reach svg{display:block}
-.reach .tel{gap:5px;font:600 20px/1.4 Inter,sans-serif;letter-spacing:-.01em;font-variant-numeric:tabular-nums}.reach .bot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px 24px;align-items:end}.reach .spot{font:italic 400 14.5px/1.6 "Libre Baskerville",serif}.reach .spot a{color:#a9e2fc}
+.reach{margin-top:clamp(40px,4.4vw,66px);display:grid;grid-template-columns:auto auto;justify-content:start;gap:44px clamp(36px,4.4vw,76px)}.reach p{margin:0;display:grid;gap:5px;justify-items:start;align-content:start}.reach svg{width:24px;height:24px;color:#1f9bdb;margin-bottom:12px;stroke-width:1.6}
+.reach a{font:500 17px/1.5 Inter,sans-serif;letter-spacing:-.005em;white-space:nowrap}@media(max-width:600px){.reach{gap:34px 24px}.reach a{font-size:15.5px;letter-spacing:-.02em}}
 .split .main{background:var(--soft);border-radius:20px;padding:clamp(22px,3.4vw,52px)}
 .split form{margin:0}.split #cf{display:grid;gap:22px}.split fieldset{border:0;padding:0 0 40px;gap:20px 24px}.split legend{font-size:24px;margin-bottom:2px}
 form label{font-size:15px;margin-bottom:8px}
