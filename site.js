@@ -340,7 +340,7 @@ function words(f) {
     }
     if (on === e.classList.contains('on')) continue;
     if (on) { e.classList.add('pre'); e.offsetWidth; e.classList.remove('pre'); }
-    e.classList.toggle('on', on); if (!on && f > b) seen.add(e);
+    e.classList.toggle('on', on); if (!on && (f > b || f < a) && !e.classList.contains('read')) { seen.add(e); e.classList.add('read'); }
   }
   $('#skipstory').classList.toggle('off', f > 676);
   const [x, y, w, h] = place(f), o = ramp(f, 330, 424, 12);
@@ -355,7 +355,7 @@ function wait(span) {
   const y = scrollY, one = span * .95 / (N - 1), low = (cur - LEAD) * one, high = cur + LEAD >= N - 1 ? 1e9 : (cur + LEAD) * one;
   if (y > high + 1 && ready(Math.min(N - 1, Math.floor(cur) + 3))) scrollTo({ top: high, behavior: 'instant' }); else if (y < low - 1 && y < span) scrollTo({ top: low, behavior: 'instant' });
 }
-const READ = 1.8, seen = new Set(); let lim = 55; // seconds a text stays at least, the first time it is shown
+const READ = 1.95, seen = new Set(); let lim = 55; // seconds a text stays at least, the first time it is shown
 function tick(t) {
   raf = 0; top_.classList.toggle('solid', view !== 'home' ? scrollY > 8 : scrollY > story.offsetHeight - innerHeight + 30);
   if (view !== 'home' || !W) return;
@@ -363,6 +363,7 @@ function tick(t) {
   if (goal !== seenGoal) { seenGoal = goal; moved = t; }
   // A jump straight past the end (End key, scrollbar): go to the last scene, so its text is always there.
   if (scrollY >= span && N - 1 - cur > LEAD + 5) { cur = N - 24; vel = 0; }
+  if (scrollY <= 0 && cur > LEAD + 5) { cur = 20; vel = 0; } // and the same for a jump to the top
   const dt = (last ? Math.max(1, Math.min(50, t - last)) : 16) / 1000; last = t;
   // When the visitor stops scrolling, come to rest exactly on a whole, untouched HD picture.
   const aim = t - moved > 90 ? Math.round(goal) : goal; if (aim !== cur) way = aim > cur ? 1 : -1;
@@ -374,7 +375,7 @@ function tick(t) {
     // While the download is still behind the visitor, the glide goes only as fast as pictures arrive: it slows and catches up, and never stops and jumps.
     const got = film ? arrived() - part : Infinity, want = got === Infinity ? 110 : Math.max(.5, got); pace += (want - pace) * (want < pace ? 1 - Math.exp(-dt / .12) : 1 - Math.exp(-dt / .5));
     // However hard the visitor scrolls, each text stays long enough to be read. Once the story itself has left the screen, there is nothing to wait for.
-    const f = cur * 2 + 1, here = beats.find(([, a, b]) => f >= a - 6 && f <= b), calmly = scrollY > span + H * .5 ? 110 : here ? Math.max(18, Math.min(55, (Math.min(780, here[2]) - Math.max(1, here[1])) / 2 / (seen.has(here[0]) ? 1.1 : READ))) : 55;
+    const f = cur * 2 + 1, here = beats.find(([, a, b]) => f >= a - 6 && f <= b), calmly = scrollY > span + H * .5 ? 110 : here ? Math.max(18, Math.min(55, (Math.min(780, here[2]) - Math.max(1, here[1])) / 2 / (seen.has(here[0]) ? 1.3 : READ))) : 55;
     lim += (calmly - lim) * (1 - Math.exp(-dt / .12));
     const top = Math.min(most, film ? pace : most, lim);
     // A damped spring: speed always changes smoothly, at the start, on the way and at the end.

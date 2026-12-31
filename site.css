@@ -44,6 +44,10 @@ a.lnk::after{content:"";width:18px;height:18px;background:currentColor;-webkit-m
 .beat.on .w em{transition:-webkit-mask-position .48s cubic-bezier(.4,0,.3,1) calc(.04s + var(--i)*.04s),mask-position .48s cubic-bezier(.4,0,.3,1) calc(.04s + var(--i)*.04s)}
 .beat.pre p .v,.beat.pre .acts>*{opacity:0;transform:translateY(12px)}
 .beat.on p .v,.beat.on .acts>*{transition:opacity .22s linear,transform .45s cubic-bezier(.16,1,.3,1);transition-delay:calc(.48s + var(--n)*.04s + var(--i)*.007s)}
+/* a text that was already read comes back quicker, in the same order */
+.beat.read.on .w>span{transition-duration:.2s,.4s,.24s;transition-delay:calc(var(--i)*.015s)}
+.beat.read.on .w em{transition-duration:.24s;transition-delay:calc(var(--i)*.015s)}
+.beat.read.on p .v,.beat.read.on .acts>*{transition-duration:.18s,.35s;transition-delay:calc(.24s + var(--n)*.015s + var(--i)*.003s)}
 .low,.high{left:var(--gut);width:max-content;max-width:46vw}
 .low{bottom:5vh}.high{top:calc(72px + 2.5vh)}.beat br{display:inline}
 .high .acts{margin-top:20px}.beat .btn{color:#fff}
