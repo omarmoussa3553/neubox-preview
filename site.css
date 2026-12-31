@@ -24,22 +24,26 @@ a.lnk::after{content:"";width:18px;height:18px;background:currentColor;-webkit-m
 #nav .btn{min-height:44px;padding:0 20px}
 #menu{display:none;min-height:44px;background:none;border:0;font:500 16px Inter,sans-serif;color:var(--ink);padding:0 4px}
 
-#story{height:1050vh;background:#e6e7e8}
+#story{height:1400vh;background:#e6e7e8}
 #stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:linear-gradient(#f7f7f8,#fafafa 45%,#dedfe0)}
 #film{position:absolute;inset:0;width:100%;height:100%;display:block}
 
-.beat{position:absolute;visibility:hidden;transition:visibility 0s .4s}.beat.on{visibility:visible;transition-delay:0s}
+.beat{position:absolute;visibility:hidden;transition:visibility 0s .2s}.beat.on{visibility:visible;transition-delay:0s}
 .beat h2{font-size:clamp(42px,min(4.8vw,8.6vh),88px)}
 .beat p{font-size:clamp(20px,1.6vw,27px);line-height:1.4;margin-top:16px;max-width:34ch;font-weight:500}
-/* each word rises out of its own line, one after another, and leaves upward */
-.w{display:inline-block;overflow:hidden;overflow:clip;overflow-clip-margin:.04em;vertical-align:top;padding-bottom:.14em;margin-bottom:-.14em}
-.w>span{display:inline-block;transform:translateY(-115%);transition:transform .38s cubic-bezier(.5,0,.75,0)}
-.beat.pre .w>span{transform:translateY(115%) rotate(7deg);transform-origin:0 100%;transition:none}
-.beat.on .w>span{transform:none;transition:transform .95s cubic-bezier(.16,1,.3,1) calc(.12s + var(--i)*.075s)}
-.beat p{opacity:0;filter:blur(8px);transform:translateY(-14px);transition:opacity .25s,filter .25s,transform .3s}
-.beat.pre p{transform:translateY(22px);transition:none}
-.beat.on p{opacity:1;filter:none;transform:none;transition:opacity .8s .5s,filter .8s .5s,transform 1s cubic-bezier(.16,1,.3,1) .5s}
-.beat.on p.acts{transition-delay:.7s}
+/* Story text. In: the title comes into focus word by word, its light blue word is written from left to right, and only then the paragraph
+   follows, word by word. Out: title and paragraph leave together. --i counts every word of the block, so nothing can overtake the title. */
+.w,.beat p .v{display:inline-block}
+.w>span{display:inline-block;transition:none}
+.beat h1,.beat h2,.beat p{opacity:0;transform:translateY(-12px);transition:opacity .2s linear,transform .2s ease-in}
+.beat.on h1,.beat.on h2,.beat.on p,.beat.pre h1,.beat.pre h2,.beat.pre p{opacity:1;transform:none;transition:none}
+.beat.pre .w>span{opacity:0;transform:translateY(.42em) scale(1.07);filter:blur(12px);transform-origin:0 80%}
+.beat.on .w>span{transition:opacity .36s linear,transform .62s cubic-bezier(.16,1,.3,1),filter .42s ease-out;transition-delay:calc(.04s + var(--i)*.04s)}
+.w em{display:inline-block;line-height:1.5!important;margin:-.35em -.22em;padding:0 .22em;-webkit-mask:linear-gradient(100deg,#000 42%,transparent 58%) 0 0/260% 100% no-repeat;mask:linear-gradient(100deg,#000 42%,transparent 58%) 0 0/260% 100% no-repeat}
+.beat.pre .w em{-webkit-mask-position:100% 0;mask-position:100% 0}
+.beat.on .w em{transition:-webkit-mask-position .7s cubic-bezier(.4,0,.2,1) calc(.08s + var(--i)*.04s),mask-position .7s cubic-bezier(.4,0,.2,1) calc(.08s + var(--i)*.04s)}
+.beat.pre p .v,.beat.pre .acts>*{opacity:0;transform:translateY(12px)}
+.beat.on p .v,.beat.on .acts>*{transition:opacity .3s linear,transform .5s cubic-bezier(.16,1,.3,1);transition-delay:calc(.2s + var(--n)*.04s + var(--i)*.011s)}
 .low,.high{left:var(--gut);width:max-content;max-width:46vw}
 .low{bottom:5vh}.high{top:calc(72px + 2.5vh)}.beat br{display:inline}
 .high .acts{margin-top:20px}.beat .btn{color:#fff}
@@ -110,7 +114,7 @@ footer{background:var(--deep);color:#fff}footer .wrap{padding-block:72px;display
 }
 @media(max-width:600px){.vals{grid-template-columns:minmax(0,1fr);gap:36px}}
 @media(max-aspect-ratio:6/5){
-  #story{height:900vh}
+  #story{height:1200vh}
   .low,.high,.hero{left:20px;right:20px;width:auto}.low{bottom:auto;top:auto}
   .low,.high{bottom:calc(5vh + 52px);top:auto}
   .low,.high{max-width:none}.beat h2{font-size:clamp(27px,min(10.4vw,4.9svh),64px)}.beat p{font-size:clamp(16px,min(4.7vw,2.25svh),24px);margin-top:10px;line-height:1.38}.hero h1{font-size:clamp(27px,min(10.2vw,4.9svh),60px);padding-top:0}.pin{font-size:14px}
@@ -121,22 +125,21 @@ footer{background:var(--deep);color:#fff}footer .wrap{padding-block:72px;display
 .cgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px clamp(40px,7vw,110px);margin-top:56px;align-items:start}.cgrid .contact,.cgrid form,.cgrid .done{margin:0}.cgrid form{display:grid;gap:20px}
 textarea{width:100%;border:1px solid #8d9cc4;border-radius:6px;background:#fff;color:var(--ink);font:16px/1.5 Inter,sans-serif;padding:12px 14px;resize:vertical}
 @media(max-width:860px){.cgrid{grid-template-columns:minmax(0,1fr)}}
-@media(prefers-reduced-motion:reduce){*,.w>span,.beat p{transition:none!important}}
+@media(prefers-reduced-motion:reduce){*,.w>span,.w em,.beat p,.beat h1,.beat h2,.beat p .v,.beat .acts>*{transition:none!important}}
 .filmsec{padding-bottom:0}#lclfilm{aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#0b3f7a center/cover}#lclfilm video{display:block;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .6s linear}#lclfilm.on video{opacity:1}
 .team{display:block;width:100%;height:auto;border-radius:10px;margin-top:56px}
 /* headlines as in the Neubox LCL film: bold Inter with the key word in Libre Baskerville italic */
 h1 em,h2 em,#cbmout{font-family:"Libre Baskerville",serif;font-style:italic;font-weight:600;font-size:.92em;color:var(--mintink);font-variant-numeric:lining-nums;letter-spacing:-.03em;word-spacing:0;line-height:0;font-synthesis:none}
-.w:has(em){padding-left:.1em;margin-left:-.1em;padding-right:.12em;margin-right:-.12em}
 h1,.beat h2,h2.big{font-weight:750;letter-spacing:-.03em;word-spacing:.06em;line-height:1.18}
 .filmsec .headrow,#lclfilm{width:min(100%,calc((100vh - 270px)*16/9));margin-inline:auto}.filmsec{padding-top:96px}.filmsec .big{max-width:none;font-size:clamp(30px,3.6vw,54px)}.filmsec .headrow{margin-bottom:24px}
 @media(max-aspect-ratio:6/5){.filmsec .headrow,#lclfilm{width:100%}}
 /* true Gaussian blur behind the story text, no colour added: a light wide layer and a strong inner one, so it builds up softly and has no edge */
 .beat{z-index:2}.hero .foot p{position:relative;z-index:0}
-.low::before,.high::before,.hero .foot p::before,.low::after,.high::after,.hero .foot p::after{content:"";position:absolute;z-index:-1;pointer-events:none;opacity:0;transition:opacity .45s;
+.low::before,.high::before,.hero .foot p::before,.low::after,.high::after,.hero .foot p::after{content:"";position:absolute;z-index:-1;pointer-events:none;opacity:0;transition:opacity .2s;
   -webkit-mask-image:radial-gradient(closest-side,#000 50%,rgba(0,0,0,.75) 66%,rgba(0,0,0,.3) 84%,transparent);mask-image:radial-gradient(closest-side,#000 50%,rgba(0,0,0,.75) 66%,rgba(0,0,0,.3) 84%,transparent)}
 .low::before,.high::before,.hero .foot p::before{inset:-34% -9% -34% -28%;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 .low::after,.high::after,.hero .foot p::after{inset:-22% -5% -24% -18%;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-.beat.on::before,.beat.on::after,.beat.on .foot p::before,.beat.on .foot p::after{opacity:1;transition:opacity .9s .1s}
+.beat.on::before,.beat.on::after,.beat.on .foot p::before,.beat.on .foot p::after{opacity:1;transition:opacity .4s}
 /* phones: text has its own space below the picture, so nothing needs blurring */
 @media(max-aspect-ratio:6/5){.low::before,.high::before,.hero .foot p::before,.low::after,.high::after,.hero .foot p::after{display:none}}
 #skipstory{z-index:3;transition:opacity .3s,visibility .3s}#skipstory.off{opacity:0;visibility:hidden}

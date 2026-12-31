@@ -323,6 +323,9 @@ setup();
 const beats = $$('.beat').map(e => {
   const t = $('h1,h2', e); t.setAttribute('aria-label', t.textContent); let n = 0;
   t.replaceChildren(...t.innerHTML.split('<br>').flatMap((line, k) => [...(k ? [el('br')] : []), ...line.trim().split(' ').flatMap(x => { const w = el('span', 'w'), m = x.match(/^<em>(.*)<\/em>$/), i = m ? el('span') : el('span', '', x); if (m) i.append(el('em', '', m[1])); w.setAttribute('aria-hidden', 'true'); i.style.setProperty('--i', n++); w.append(i); return [w, ' ']; })]));
+  e.style.setProperty('--n', n); let v = 0; // the paragraph's words start after the title's last one
+  for (const p of $$('p', e)) if (p.matches('.acts')) for (const x of p.children) x.style.setProperty('--i', v += 3);
+    else p.replaceChildren(...p.textContent.trim().split(/\s+/).flatMap(x => { const o = el('span', 'v', x); o.style.setProperty('--i', v++); return [o, ' ']; }));
   e.classList.add('pre'); return [e, +e.dataset.in, +e.dataset.out];
 });
 const PA = [[318, .455, .425], [352, .505, .455], [385, .555, .445], [430, .60, .43]], PB = [[318, .10, .37], [352, .245, .385], [385, .235, .375], [430, .25, .36]];
@@ -337,16 +340,17 @@ function words(f) {
     }
     if (on === e.classList.contains('on')) continue;
     if (on) { e.classList.add('pre'); e.offsetWidth; e.classList.remove('pre'); }
-    e.classList.toggle('on', on);
+    e.classList.toggle('on', on); if (!on && f > b) seen.add(e);
   }
   $('#skipstory').classList.toggle('off', f > 676);
   const [x, y, w, h] = place(f), o = ramp(f, 330, 424, 12);
   for (const [e, P, l] of [[$('#pinA'), PA, .15], [$('#pinB'), PB, .095]]) { e.style.setProperty('--l', l * h + 'px'); e.style.opacity = o; const X = x + at(P, f, 1) * w, k = Math.max(0, (e.hw || (e.hw = e.offsetWidth / 2)) + 12 - X); e.style.setProperty('--k', k + 'px'); e.style.transform = `translate(${X + k}px,${y + at(P, f, 2) * h}px) translate(-50%,-100%)`; }
 }
+const READ = 1.6, seen = new Set(); let lim = 55; // seconds a text stays at least, the first time it is shown
 function tick(t) {
   raf = 0; top_.classList.toggle('solid', view !== 'home' ? scrollY > 8 : scrollY > story.offsetHeight - innerHeight + 30);
   if (view !== 'home' || !W) return;
-  const span = story.offsetHeight - innerHeight; goal = Math.max(0, Math.min(1, scrollY / span)) * (N - 1);
+  const span = story.offsetHeight - innerHeight; goal = Math.max(0, Math.min(1, scrollY / span / .95)) * (N - 1); // the last part of the scroll is left for the last text
   if (goal !== seenGoal) { seenGoal = goal; moved = t; }
   const dt = (last ? Math.max(1, Math.min(50, t - last)) : 16) / 1000; last = t;
   // When the visitor stops scrolling, come to rest exactly on a whole, untouched HD picture.
@@ -358,7 +362,10 @@ function tick(t) {
     const part = Math.abs(cur - base), most = Math.max(8, Math.min(110, Math.max((full - part) * 9, Math.min(30, (any - part) * 9))));
     // While the download is still behind the visitor, the glide goes only as fast as pictures arrive: it slows and catches up, and never stops and jumps.
     const got = film ? arrived() - part : Infinity, want = got === Infinity ? 110 : Math.max(.5, got); pace += (want - pace) * (want < pace ? 1 - Math.exp(-dt / .12) : 1 - Math.exp(-dt / .5));
-    const top = Math.min(most, film ? pace : most);
+    // However hard the visitor scrolls, each text stays long enough to be read. Once the story itself has left the screen, there is nothing to wait for.
+    const f = cur * 2 + 1, here = beats.find(([, a, b]) => f >= a - 6 && f <= b), calmly = scrollY > span + H * .5 ? 110 : here && way > 0 ? Math.max(24, Math.min(55, (here[2] - Math.max(1, here[1])) / 2 / (seen.has(here[0]) ? .7 : READ))) : 55;
+    lim += (calmly - lim) * (1 - Math.exp(-dt / .12));
+    const top = Math.min(most, film ? pace : most, lim);
     // A damped spring: speed always changes smoothly, at the start, on the way and at the end.
     const T = .13, w = 2 / T, x = w * dt, e = 1 / (1 + x + .48 * x * x + .235 * x * x * x), d = Math.max(-top * T, Math.min(top * T, cur - aim)), to = cur - d, m = (vel + w * d) * dt;
     vel = (vel - w * m) * e; let next = to + (d + m) * e;
