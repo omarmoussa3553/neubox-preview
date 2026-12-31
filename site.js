@@ -89,11 +89,11 @@ addEventListener('keydown', e => e.key === 'Escape' && menu(false));
 document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (a && e.detail) a.blur(); if (a && a.hash === location.hash) { e.preventDefault(); route(); } });
 
 /* ---------- 3D story: frames moved by scrolling ---------- */
-const N = 390, END = 780, EVEN = 26, story = $('#story'), cv = $('#film'), g = cv.getContext('2d', { alpha: true });
+const N = 390, END = 780, story = $('#story'), cv = $('#film');
 const small = Math.min(screen.width, innerWidth) <= 700;
 const lo = Array(N), hi = Array(N), gone = Array(N), sharp = new Map(), busy = new Set();
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-let cur = 0, goal = 0, way = 1, from_ = 0, pace = 0, rested = 0, shown = -1, W = 0, H = 0, raf = 0, last = 0;
+let seenGoal = 0, cur = 0, goal = 0, way = 1, vel = 0, moved = 0, W = 0, H = 0, raf = 0, last = 0;
 const url = i => 'd/' + String(i + 1).padStart(4, '0') + '.webp';
 
 // Nothing waits for a download: the opening picture is written into this file, and the page can be scrolled at once.
@@ -111,6 +111,7 @@ async function load() {
     while (k < 13) { const n = k++, list = await get('p/' + n + '.json', 'json'); for (let q = 0; q < 30; q++) if (list) lo[n * 30 + q] = pic(list[q]); else gone[n * 30 + q] = !hi[n * 30 + q]; wake(); }
     light--;
   }));
+  net.then(flows);
   if (small) { // phones: 10 packs, pack k holds pictures k, k+10, k+20 ...; swapped in together so the sharpness never flickers
     await net; const all = []; for (let n = 0; n < 10; n++) { const list = await get('m/' + n + '.json', 'json'); if (!list) return; list.forEach((b, q) => { all[n + q * 10] = pic(b); }); }
     all.forEach((b, i) => { hi[i] = b; }); wake(); return;
@@ -124,12 +125,29 @@ async function decode(i) {
   if (i < 0 || i >= N || busy.has(i) || busy.size > 7 || ready(i)) return;
   const src = hi[i] || lo[i]; if (!src) return;
   busy.add(i);
-  try { const b = await createImageBitmap(src), old = sharp.get(i); b.full = src === hi[i]; sharp.set(i, b); if (old) { old.close(); shown = -1; } } catch { if (src === hi[i]) hi[i] = null; else lo[i] = null; if (!hi[i] && !lo[i]) gone[i] = true; }
+  try { const b = await createImageBitmap(src), old = sharp.get(i); b.full = src === hi[i]; sharp.set(i, b); if (old) old.close(); } catch { if (src === hi[i]) hi[i] = null; else lo[i] = null; if (!hi[i] && !lo[i]) gone[i] = true; }
   busy.delete(i); wake();
+}
+// f/ holds how every part of the picture moves between one picture and the next. With it the graphics chip draws any moment in between,
+// so slow scrolling and the last bit of a scroll glide instead of stepping from picture to picture.
+const flow = Array(N), FW = 144, FH = 81;
+async function flows() {
+  if (typeof DecompressionStream === 'undefined') return;
+  await Promise.all([0, 1].map(async w => { for (let n = w; n < 13; n += 2) {
+    const t = await get('f/' + n + '.json', 'json'); if (!t) continue;
+    try {
+      const z = new Int8Array(await new Response(new Blob([Uint8Array.from(atob(t), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()), P = FW * FH;
+      for (let q = 0; q * P * 2 < z.length; q++) {
+        const o = new Float32Array(P * 2); // stored as differences between neighbours, square-rooted; turned into parts of the picture's size
+        for (let c = 0; c < 2; c++) for (let y = 0, k = 0; y < FH; y++) for (let x = 0, v = 0; x < FW; x++, k++) { v = (v + z[(q * 2 + c) * P + k]) << 24 >> 24; o[k * 2 + c] = v * Math.abs(v) / 25 / (c ? 540 : 960); }
+        flow[n * 30 + q] = o;
+      }
+    } catch { } wake();
+  } }));
 }
 function size() {
   const r = Math.min(devicePixelRatio || 1, 2), b = $('#stage').getBoundingClientRect(); if (!b.width) return;
-  W = b.width; H = b.height; cv.width = Math.round(Math.min(W * r, 2560)); cv.height = Math.round(cv.width * H / W); shown = -1; phone(); wake();
+  W = b.width; H = b.height; cv.width = Math.round(Math.min(W * r, 2560)); cv.height = Math.round(cv.width * H / W); phone(); wake();
 }
 // Text and picture never share space. Where the blue container is in the picture: [frame, left, right] as parts of the picture's width.
 const BOX = [[1, .262, .77], [17, .243, .74], [33, .216, .745], [65, .208, .762], [81, .235, .74], [97, .30, .70], [129, .295, .72], [177, .272, .795], [209, .257, .78], [241, .243, .77], [270, .228, .86], [305, .21, .86], [337, .192, .86], [369, .18, .82], [401, .178, .835], [433, .187, .87], [449, .197, .888], [465, .207, .835], [497, .239, .765], [529, .272, .735], [561, .309, .705], [593, .353, .693], [625, .376, .62], [657, .406, .62], [689, .45, .637], [721, .463, .625], [780, .44, .59]];
@@ -172,20 +190,76 @@ function best(i) {
   let b = null, bd = 1e9; for (const [k, v] of sharp) { const d = Math.abs(k - i); if (d < bd) { bd = d; b = [v, k]; } }
   return b;
 }
-function draw(i) {
-  const p = best(i); if (!p) return; const key = p[1] + ':' + i; if (key === shown) return; shown = key;
-  const s = cv.width / W, [x, y, w, h] = place(i * 2 + 1); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(s, 0, 0, s, 0, 0);
-  g.imageSmoothingQuality = 'high'; g.drawImage(p[0], x, y, w, h);
+const VS = `#version 300 es
+in vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }`;
+const FS = `#version 300 es
+precision highp float; uniform sampler2D A, B, M; uniform vec4 R; uniform vec2 V, Z; uniform float s, t, tall, up; out vec4 o;
+vec3 cub(sampler2D T, vec2 u) { // sharp enlarging for screens with more pixels than the picture
+  vec2 q = u * Z, c = floor(q - .5) + .5, f = q - c, a = f * (-.5 + f * (1. - .5 * f)), b = 1. + f * f * (-2.5 + 1.5 * f), d = f * (.5 + f * (2. - 1.5 * f)), e = f * f * (-.5 + .5 * f), m = b + d, x = d / m;
+  vec2 p0 = (c - 1.) / Z, p1 = (c + x) / Z, p2 = (c + 2.) / Z;
+  return clamp((texture(T, vec2(p1.x, p0.y)).rgb * a.y + texture(T, vec2(p1.x, p2.y)).rgb * e.y + texture(T, p1).rgb * m.y) * m.x + texture(T, vec2(p0.x, p1.y)).rgb * a.x * m.y + texture(T, vec2(p2.x, p1.y)).rgb * e.x * m.y
+    + (a.x * a.y + a.x * e.y + e.x * a.y + e.x * e.y) * texture(T, p1).rgb, 0., 1.);
+}
+vec3 px(sampler2D T, vec2 u) { u = clamp(u, 1. / Z, 1. - 1. / Z); return up > .5 ? cub(T, u) : texture(T, u).rgb; }
+void main() {
+  vec2 P = vec2(gl_FragCoord.x, V.y - gl_FragCoord.y) / s, u = (P - R.xy) / R.zw; float k = 1.;
+  if (tall > .5) { k = clamp(u.y / .16, 0., 1.) * clamp((1. - u.y) / .16, 0., 1.); if (k <= 0.) { o = vec4(0.); return; } }
+  u = clamp(u, 0., 1.); vec3 c;
+  if (t <= 0.) c = px(A, u); else {
+    vec2 m = texture(M, u).xy; vec3 a = px(A, u - m * t), b = px(B, u + m * (1. - t));
+    float d = smoothstep(.06, .2, max(max(abs(a.r - b.r), abs(a.g - b.g)), abs(a.b - b.b))); c = mix(a, b, mix(t, smoothstep(.35, .65, t), d));
+  }
+  o = vec4(c * k, k);
+}`;
+let g = null, U = null, tex = [], flowTex = null, flowAt = -1;
+function setup() {
+  g = cv.getContext('webgl2', { alpha: true, antialias: false, depth: false, powerPreference: 'high-performance' }); tex = []; flowAt = -1; U = null; if (!g) { g = cv.getContext('2d'); return; }
+  const pr = g.createProgram(); for (const [k, src] of [[g.VERTEX_SHADER, VS], [g.FRAGMENT_SHADER, FS]]) { const h = g.createShader(k); g.shaderSource(h, src); g.compileShader(h); g.attachShader(pr, h); }
+  g.bindAttribLocation(pr, 0, 'p'); g.linkProgram(pr); g.useProgram(pr);
+  g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
+  U = Object.fromEntries(['A', 'B', 'M', 'R', 'V', 'Z', 's', 't', 'tall', 'up'].map(n => [n, g.getUniformLocation(pr, n)])); g.uniform1i(U.M, 7);
+  const make = () => { const x = g.createTexture(); g.bindTexture(g.TEXTURE_2D, x); for (const [k, v] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, k, v); return x; };
+  for (let k = 0; k < 5; k++) { g.activeTexture(g.TEXTURE0 + k); tex.push({ x: make(), unit: k, b: null, w: 0, h: 0, used: 0 }); }
+  g.activeTexture(g.TEXTURE7); flowTex = make();
+}
+cv.addEventListener('webglcontextlost', e => e.preventDefault()); cv.addEventListener('webglcontextrestored', () => { setup(); wake(); });
+let clock = 0, sent = 0;
+// Hands a picture to the graphics chip (once), and says which slot it is in.
+function slot(b) {
+  let q = tex.find(x => x.b === b); if (!q) {
+    q = tex.reduce((a, x) => x.used < a.used ? x : a); g.activeTexture(g.TEXTURE0 + q.unit); sent++;
+    if (q.w === b.width && q.h === b.height) g.texSubImage2D(g.TEXTURE_2D, 0, 0, 0, g.RGBA, g.UNSIGNED_BYTE, b); else { g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, b); q.w = b.width; q.h = b.height; }
+    q.b = b;
+  }
+  q.used = ++clock; return q.unit;
+}
+function draw(at_) {
+  let i = Math.floor(at_ + 1e-4), t = at_ - i; if (t < .004) t = 0;
+  let a = sharp.get(i), b = t ? sharp.get(i + 1) : null, f = at_;
+  if (!a || (t && (!b || !flow[i] || !U))) { const p = best(Math.round(at_)); if (!p) return; a = p[0]; t = 0; }
+  const s = cv.width / W, [x, y, w, h] = place(f * 2 + 1);
+  if (!U) { // no WebGL: whole pictures only
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(s, 0, 0, s, 0, 0); g.imageSmoothingQuality = 'high';
+    g.drawImage(a, x, y, w, h);
   // Where the picture ends before the screen does, its soft studio background simply carries on.
-  const b = p[0], bw = b.width, bh = b.height, L = x > 0, R = x + w < W;
-  if (L) g.drawImage(b, 0, 0, 2, bh, 0, y, x + 1, h); if (R) g.drawImage(b, bw - 2, 0, 2, bh, x + w - 1, y, W - x - w + 1, h);
-  if (S) for (const [sy, dy, dh] of [[0, 0, y + 1], [bh - 2, y + h - 1, H - y - h + 1]]) if (dh > 1.5) { g.drawImage(b, 0, sy, bw, 2, x, dy, w, dh); if (L) g.drawImage(b, 0, sy, 2, 2, 0, dy, x + 1, dh); if (R) g.drawImage(b, bw - 2, sy, 2, 2, x + w - 1, dy, W - x - w + 1, dh); }
+  const bw = a.width, bh = a.height, L = x > 0, R = x + w < W;
+  if (L) g.drawImage(a, 0, 0, 2, bh, 0, y, x + 1, h); if (R) g.drawImage(a, bw - 2, 0, 2, bh, x + w - 1, y, W - x - w + 1, h);
+  if (S) for (const [sy, dy, dh] of [[0, 0, y + 1], [bh - 2, y + h - 1, H - y - h + 1]]) if (dh > 1.5) { g.drawImage(a, 0, sy, bw, 2, x, dy, w, dh); if (L) g.drawImage(a, 0, sy, 2, 2, 0, dy, x + 1, dh); if (R) g.drawImage(a, bw - 2, sy, 2, 2, x + w - 1, dy, W - x - w + 1, dh); }
   if (P) { // melt the picture's top and bottom edges into the page on tall screens
     g.globalCompositeOperation = 'destination-out';
-    for (const [a, b] of [[y, y + h * .16], [y + h, y + h * .84]]) { const q = g.createLinearGradient(0, a, 0, b); q.addColorStop(0, '#000'); q.addColorStop(1, 'transparent'); g.fillStyle = q; g.fillRect(0, Math.min(a, b) - 1, W, h * .16 + 2); }
+    for (const [m, n] of [[y, y + h * .16], [y + h, y + h * .84]]) { const q = g.createLinearGradient(0, m, 0, n); q.addColorStop(0, '#000'); q.addColorStop(1, 'transparent'); g.fillStyle = q; g.fillRect(0, Math.min(m, n) - 1, W, h * .16 + 2); }
     g.globalCompositeOperation = 'source-over';
   }
+    return;
+  }
+  sent = 0; g.uniform1i(U.A, slot(a)); g.uniform1i(U.B, t ? slot(b) : tex.find(q => q.b === a).unit);
+  if (t && flowAt !== i) { g.activeTexture(g.TEXTURE7); g.texImage2D(g.TEXTURE_2D, 0, g.RG16F, FW, FH, 0, g.RG, g.FLOAT, flow[i]); flowAt = i; }
+  g.viewport(0, 0, cv.width, cv.height); g.uniform4f(U.R, x, y, w, h); g.uniform2f(U.V, cv.width, cv.height); g.uniform2f(U.Z, a.width, a.height); g.uniform1f(U.s, s); g.uniform1f(U.t, t); g.uniform1f(U.tall, P ? 1 : 0); g.uniform1f(U.up, w * s > a.width * 1.02 ? 1 : 0);
+  g.drawArrays(g.TRIANGLES, 0, 3);
+  // Send the next picture ahead of time, in a frame that had nothing else to send.
+  if (!sent) { const n = sharp.get(way > 0 ? i + 2 : i - 1); if (n?.full) slot(n); }
 }
+setup();
 const beats = $$('.beat').map(e => {
   const t = $('h1,h2', e); t.setAttribute('aria-label', t.textContent); let n = 0;
   t.replaceChildren(...t.innerHTML.split('<br>').flatMap((line, k) => [...(k ? [el('br')] : []), ...line.trim().split(' ').flatMap(x => { const w = el('span', 'w'), m = x.match(/^<em>(.*)<\/em>$/), i = m ? el('span') : el('span', '', x); if (m) i.append(el('em', '', m[1])); w.setAttribute('aria-hidden', 'true'); i.style.setProperty('--i', n++); w.append(i); return [w, ' ']; })]));
@@ -213,34 +287,39 @@ function tick(t) {
   raf = 0; top_.classList.toggle('solid', view !== 'home' ? scrollY > 8 : scrollY > story.offsetHeight - innerHeight + 30);
   if (view !== 'home' || !W) return;
   const span = story.offsetHeight - innerHeight; goal = Math.max(0, Math.min(1, scrollY / span)) * (N - 1);
-  const dt = last ? Math.max(1, Math.min(34, t - last)) : 16; last = t;
-  // Glide towards the scroll position, at most ~95 pictures a second and never slower than EVEN, so the last pictures
-  // arrive at an even pace instead of crawling. When a scroll fades out, foresee where it will rest, glide there and stay:
-  // a last nudge of under one and a half pictures (about 25 px of scroll) is not worth a visible jump.
-  const v = (goal - from_) / dt * 1000; pace += (v - pace) * (1 - Math.exp(-dt / 60)); if (goal === from_ && Math.abs(pace) < 1) pace = 0; from_ = goal;
-  let aim = goal;
-  if (!calm && Math.abs(pace) <= EVEN) { const rest = Math.max(0, Math.min(N - 1, goal + pace * .4)); aim = Math.abs(rest - rested) < 1.5 && goal > 0 && goal < N - 1 ? rested : Math.round(rest); }
-  rested = aim; const d = Math.abs(aim - cur); if (aim !== cur) way = aim > cur ? 1 : -1;
-  let next = calm ? aim : cur + way * Math.min(d, Math.max(d * (1 - Math.exp(-dt / 140)), EVEN * dt / 1000), dt * .095);
-  // Only a picture with no version ready at all can hold the glide. A softer one is replaced by HD as soon as that is prepared.
-  for (let i = Math.round(cur) + way; (Math.round(next) - i) * way >= 0; i += way) if (!calm && !gone[i] && !sharp.has(i)) { next = i - way; break; }
-  cur = next;
+  if (goal !== seenGoal) { seenGoal = goal; moved = t; }
+  const dt = (last ? Math.max(1, Math.min(50, t - last)) : 16) / 1000; last = t;
+  // When the visitor stops scrolling, come to rest exactly on a whole, untouched HD picture.
+  const aim = t - moved > 90 ? Math.round(goal) : goal; if (aim !== cur) way = aim > cur ? 1 : -1;
+  if (calm) { cur = Math.round(goal); vel = 0; } else {
+    // How far ahead is prepared: the glide slows down gently when little is ready, and never jumps or halts.
+    const base = way > 0 ? Math.floor(cur) : Math.ceil(cur); let any = 0, full = 0, k = 1;
+    for (; k < 25; k++) { const j = base + k * way; if (j < 0 || j >= N) { any = full = 99; break; } if (!sharp.has(j) && !gone[j]) break; any = k; if (full === k - 1 && (ready(j) && sharp.get(j)?.full)) full = k; }
+    const part = Math.abs(cur - base), top = Math.max(8, Math.min(110, Math.max((full - part) * 9, Math.min(60, (any - part) * 9))));
+    // A damped spring: speed always changes smoothly, at the start, on the way and at the end.
+    const T = .13, w = 2 / T, x = w * dt, e = 1 / (1 + x + .48 * x * x + .235 * x * x * x), d = Math.max(-top * T, Math.min(top * T, cur - aim)), to = cur - d, m = (vel + w * d) * dt;
+    vel = (vel - w * m) * e; let next = to + (d + m) * e;
+    if ((aim - cur) * (next - aim) > 0) { next = aim; vel = 0; }
+    if (any < 99) { const end = base + any * way; if ((next - end) * way > 0) { next = end; vel *= .5; } }
+    if (Math.abs(aim - next) < .003 && Math.abs(vel) < .2) { next = aim; vel = 0; }
+    cur = Math.max(0, Math.min(N - 1, next));
+  }
   const i = Math.round(cur);
   if (scrollY < story.offsetHeight) {
-    for (const k of sharp.keys()) { const d = (k - i) * way; if (d > 26 || d < -8) { sharp.get(k).close(); sharp.delete(k); } }
+    for (const k of sharp.keys()) { const d = (k - i) * way; if (d > 27 || d < -8) { sharp.get(k).close(); sharp.delete(k); } }
     for (let k = 0; k < 24; k++) { if (hi[i + k * way] || k < 12) decode(i + k * way); if (k < 6) decode(i - k * way); }
-    draw(i); words(cur * 2 + 1);
+    draw(cur); words(cur * 2 + 1);
   }
-  if ((cur !== aim || pace) && scrollY < story.offsetHeight + innerHeight) wake(); else last = 0;
+  if ((cur !== aim || (aim !== Math.round(goal) && !calm)) && scrollY < story.offsetHeight + innerHeight) wake(); else { last = 0; vel = 0; }
 }
 // Back on the home page: always start the story from its first picture.
 function restart() {
   if (view !== 'home') return;
-  cur = goal = from_ = pace = rested = 0; last = 0; for (const [e] of beats) { e.classList.remove('on'); e.classList.add('pre'); } size(); wake();
+  cur = goal = vel = 0; last = 0; for (const [e] of beats) { e.classList.remove('on'); e.classList.add('pre'); } size(); wake();
 }
 function wake() { if (!raf) raf = requestAnimationFrame(tick); }
 addEventListener('scroll', wake, { passive: true }); addEventListener('resize', size); document.fonts?.ready.then(size);
-$('#skipstory').addEventListener('click', () => { cur = goal = from_ = rested = N - 1; pace = 0; scrollTo({ top: story.offsetHeight, behavior: 'instant' }); });
+$('#skipstory').addEventListener('click', () => { cur = goal = N - 1; vel = 0; scrollTo({ top: story.offsetHeight, behavior: 'instant' }); });
 
 /* ---------- film: silent loop, plays only while it is on screen ---------- */
 {
