@@ -38,7 +38,7 @@ bars($('#homebars'), [ROUTES[0], ROUTES[1], ROUTES[2], ROUTES[4], ROUTES[5], ROU
 bars($('#allbars'), ROUTES);
 // Each service has its own moment from the 3D story beside it (picture number in d/).
 const SHOTS = [200, 109, 152, 390, 176, 238, 214, 322];
-SERVICES.forEach(([h, p], i) => { const d = el('div'); d.append(el('h2', '', h), el('p', '', p)); $('#svc').append(d); const m = el('img'); m.alt = ''; m.loading = 'lazy'; m.src = 'd/' + String(SHOTS[i]).padStart(4, '0') + '.webp'; $('#pics').append(m); });
+SERVICES.forEach(([h, p], i) => { const d = el('div'); d.append(el('h2', '', h), el('p', '', p)); $('#svc').append(d); const m = el('img'); m.alt = ''; m.loading = 'lazy'; m.src = 'd/' + String(SHOTS[i]).padStart(4, '0') + '.webp?v=5'; $('#pics').append(m); });
 // The item nearest the middle of the screen is the bright one, and brings its picture.
 const spot = $$('.svc,.vals').map(b => [...b.children]);
 function lit() {
@@ -94,7 +94,7 @@ const small = Math.min(screen.width, innerWidth) <= 700;
 const lo = Array(N), hi = Array(N), gone = Array(N), sharp = new Map(), busy = new Set();
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 let seenGoal = 0, cur = 0, goal = 0, way = 1, vel = 0, moved = 0, W = 0, H = 0, raf = 0, last = 0;
-const url = i => 'd/' + String(i + 1).padStart(4, '0') + '.webp';
+const url = i => 'd/' + String(i + 1).padStart(4, '0') + '.webp?v=5';
 
 // Nothing waits for a download: the opening picture is written into this file, and the page can be scrolled at once.
 // d/ holds the story in full HD. It starts downloading at once, from where the visitor is and in the direction they scroll, and is always what is shown when it is there.
@@ -108,13 +108,14 @@ async function load() {
   const asked = new Set(); let k = 0, light = 3;
   const net = Promise.all([0, 1, 2].map(async w => {
     if (w) while (!lo[1] && !gone[1]) await pause(30); // the start of the story comes first
-    while (k < 13) { const n = k++, list = await get('p/' + n + '.json', 'json'); for (let q = 0; q < 30; q++) if (list) lo[n * 30 + q] = pic(list[q]); else gone[n * 30 + q] = !hi[n * 30 + q]; wake(); }
+    while (k < 13) { const n = k++, list = await get('p/' + n + '.json?v=5', 'json'); for (let q = 0; q < 30; q++) if (list) lo[n * 30 + q] = pic(list[q]); else gone[n * 30 + q] = !hi[n * 30 + q]; wake(); }
     light--;
   }));
   net.then(flows);
-  if (small) { // phones: 10 packs, pack k holds pictures k, k+10, k+20 ...; swapped in together so the sharpness never flickers
-    await net; const all = []; for (let n = 0; n < 10; n++) { const list = await get('m/' + n + '.json', 'json'); if (!list) return; list.forEach((b, q) => { all[n + q * 10] = pic(b); }); }
-    all.forEach((b, i) => { hi[i] = b; }); wake(); return;
+  if (small) { // phones: 10 packs of 39 pictures in story order, each stretch turns sharp as it arrives; the stretch being looked at comes first
+    const left = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]); if (net) await Promise.race([net, pause(2500)]);
+    while (left.size) { const c = Math.min(9, Math.floor((cur + 8) / 39)), n = [...left].sort((a, b) => Math.abs(a - c - .1) - Math.abs(b - c - .1))[0]; left.delete(n); const list = await get('m/' + n + '.json?v=5', 'json'); if (list) { list.forEach((b, q) => { hi[n * 39 + q] = pic(b); }); wake(); } }
+    return;
   }
   const next = () => { const c = Math.round(cur); for (let d = 0; d < N; d++) for (const i of [c + d * way, c - (d >> 2) * way]) if (i >= 0 && i < N && !asked.has(i)) { asked.add(i); return i; } return -1; };
   await Promise.all(Array.from({ length: 14 }, async (_, w) => { while (w > 7 && light) await pause(40); for (let i; (i = next()) >= 0;) await sharpOne(i); }));
@@ -128,19 +129,19 @@ async function decode(i) {
   try { const b = await createImageBitmap(src), old = sharp.get(i); b.full = src === hi[i]; sharp.set(i, b); if (old) old.close(); } catch { if (src === hi[i]) hi[i] = null; else lo[i] = null; if (!hi[i] && !lo[i]) gone[i] = true; }
   busy.delete(i); wake();
 }
-// f/ holds how every part of the picture moves between one picture and the next. With it the graphics chip draws any moment in between,
-// so slow scrolling and the last bit of a scroll glide instead of stepping from picture to picture.
+// f/ holds, for every two neighbouring pictures, where each part of them is at the moment half way (measured on the real frame in between).
+// With it the graphics chip draws any moment in between, so slow scrolling and the end of a scroll glide instead of stepping.
 const flow = Array(N), FW = 144, FH = 81;
 async function flows() {
   if (typeof DecompressionStream === 'undefined') return;
-  await Promise.all([0, 1].map(async w => { for (let n = w; n < 13; n += 2) {
-    const t = await get('f/' + n + '.json', 'json'); if (!t) continue;
+  await Promise.all([0, 1].map(async w => { for (let n = w; n < 26; n += 2) {
+    const t = await get('f/' + n + '.json?v=5', 'json'); if (!t) continue;
     try {
       const z = new Int8Array(await new Response(new Blob([Uint8Array.from(atob(t), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()), P = FW * FH;
-      for (let q = 0; q * P * 2 < z.length; q++) {
-        const o = new Float32Array(P * 2); // stored as differences between neighbours, square-rooted; turned into parts of the picture's size
-        for (let c = 0; c < 2; c++) for (let y = 0, k = 0; y < FH; y++) for (let x = 0, v = 0; x < FW; x++, k++) { v = (v + z[(q * 2 + c) * P + k]) << 24 >> 24; o[k * 2 + c] = v * Math.abs(v) / 25 / (c ? 540 : 960); }
-        flow[n * 30 + q] = o;
+      for (let q = 0; q * P * 4 < z.length; q++) {
+        const o = new Float32Array(P * 4); // stored as differences between neighbours, square-rooted; turned into parts of the picture's size
+        for (let c = 0; c < 4; c++) for (let y = 0, k = 0; y < FH; y++) for (let x = 0, v = 0; x < FW; x++, k++) { v = (v + z[(q * 4 + c) * P + k]) << 24 >> 24; o[k * 4 + c] = v * Math.abs(v) / 25 / (c & 1 ? 540 : 960); }
+        flow[n * 15 + q] = o;
       }
     } catch { } wake();
   } }));
@@ -206,7 +207,7 @@ void main() {
   if (tall > .5) { k = clamp(u.y / .16, 0., 1.) * clamp((1. - u.y) / .16, 0., 1.); if (k <= 0.) { o = vec4(0.); return; } }
   u = clamp(u, 0., 1.); vec3 c;
   if (t <= 0.) c = px(A, u); else {
-    vec2 m = texture(M, u).xy; vec3 a = t < .6 ? px(A, u - m * t) : vec3(0.), b = t > .4 ? px(B, u + m * (1. - t)) : vec3(0.);
+    vec4 m = texture(M, u); vec3 a = t < .6 ? px(A, u + m.xy * 2. * t) : vec3(0.), b = t > .4 ? px(B, u + m.zw * 2. * (1. - t)) : vec3(0.);
     c = mix(a, b, smoothstep(.4, .6, t)); // nearly always one untouched HD picture, moved: averaging two would soften it
   }
   o = vec4(c * k, k);
@@ -253,7 +254,7 @@ function draw(at_) {
     return;
   }
   sent = 0; g.uniform1i(U.A, slot(a)); g.uniform1i(U.B, t ? slot(b) : tex.find(q => q.b === a).unit);
-  if (t && flowAt !== i) { g.activeTexture(g.TEXTURE7); g.texImage2D(g.TEXTURE_2D, 0, g.RG16F, FW, FH, 0, g.RG, g.FLOAT, flow[i]); flowAt = i; }
+  if (t && flowAt !== i) { g.activeTexture(g.TEXTURE7); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA16F, FW, FH, 0, g.RGBA, g.FLOAT, flow[i]); flowAt = i; }
   g.viewport(0, 0, cv.width, cv.height); g.uniform4f(U.R, x, y, w, h); g.uniform2f(U.V, cv.width, cv.height); g.uniform2f(U.Z, a.width, a.height); g.uniform1f(U.s, s); g.uniform1f(U.t, t); g.uniform1f(U.tall, P ? 1 : 0); g.uniform1f(U.up, w * s > a.width * 1.02 ? 1 : 0);
   g.drawArrays(g.TRIANGLES, 0, 3);
   // Send the next picture ahead of time, in a frame that had nothing else to send.
