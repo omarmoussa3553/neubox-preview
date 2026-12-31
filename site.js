@@ -38,7 +38,7 @@ bars($('#homebars'), [ROUTES[0], ROUTES[1], ROUTES[2], ROUTES[4], ROUTES[5], ROU
 bars($('#allbars'), ROUTES);
 // Each service has its own moment from the 3D story beside it (picture number in d/).
 const SHOTS = [200, 109, 152, 390, 176, 238, 214, 322];
-SERVICES.forEach(([h, p], i) => { const d = el('div'); d.append(el('h2', '', h), el('p', '', p)); $('#svc').append(d); const m = el('img'); m.alt = ''; m.loading = 'lazy'; m.src = 'd/' + String(SHOTS[i]).padStart(4, '0') + '.webp?v=5'; $('#pics').append(m); });
+SERVICES.forEach(([h, p], i) => { const d = el('div'); d.append(el('h2', '', h), el('p', '', p)); $('#svc').append(d); const m = el('img'); m.alt = ''; m.loading = 'lazy'; m.src = 'd/' + String(SHOTS[i]).padStart(4, '0') + '.webp?v=6'; $('#pics').append(m); });
 // The item nearest the middle of the screen is the bright one, and brings its picture.
 const spot = $$('.svc,.vals').map(b => [...b.children]);
 function lit() {
@@ -94,12 +94,13 @@ const small = Math.min(screen.width, innerWidth) <= 700;
 const lo = Array(N), hi = Array(N), gone = Array(N), sharp = new Map(), busy = new Set();
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 let seenGoal = 0, cur = 0, goal = 0, way = 1, vel = 0, moved = 0, W = 0, H = 0, raf = 0, last = 0;
-const url = i => 'd/' + String(i + 1).padStart(4, '0') + '.webp?v=5';
+const url = i => 'd/' + String(i + 1).padStart(4, '0') + '.webp?v=6';
 
 // Nothing waits for a download: the opening picture is written into this file, and the page can be scrolled at once.
 // d/ holds the story in full HD. It starts downloading at once, from where the visitor is and in the direction they scroll, and is always what is shown when it is there.
 // p/ holds the whole story in light pictures (13 packs of 30): only a safety net, for a place whose HD picture has not arrived yet.
-const pic = b => new Blob([Uint8Array.from(atob(b), c => c.charCodeAt(0))], { type: 'image/webp' });
+const bytes = b => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(b); const t = atob(b), a = new Uint8Array(t.length); for (let i = 0; i < a.length; i++) a[i] = t.charCodeAt(i); return a; };
+const pic = b => new Blob([bytes(b)], { type: 'image/webp' });
 lo[0] = pic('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');
 const pause = ms => new Promise(r => setTimeout(r, ms));
 async function get(u, kind) { for (let t = 0; t < 4; t++) { try { const r = await fetch(u); if (r.ok) return await r[kind](); } catch { } await pause(300 * (t + 1)); } }
@@ -108,17 +109,18 @@ async function load() {
   const asked = new Set(); let k = 0, light = 3;
   const net = Promise.all([0, 1, 2].map(async w => {
     if (w) while (!lo[1] && !gone[1]) await pause(30); // the start of the story comes first
-    while (k < 13) { const n = k++, list = await get('p/' + n + '.json?v=5', 'json'); for (let q = 0; q < 30; q++) if (list) lo[n * 30 + q] = pic(list[q]); else gone[n * 30 + q] = !hi[n * 30 + q]; wake(); }
+    while (k < 13) { const n = k++, list = await get('p/' + n + '.json?v=6', 'json'); for (let q = 0; q < 30; q++) if (list) lo[n * 30 + q] = pic(list[q]); else gone[n * 30 + q] = !hi[n * 30 + q]; wake(); }
     light--;
   }));
-  net.then(flows);
+  flows().then(mids);
   if (small) { // phones: 10 packs of 39 pictures in story order, each stretch turns sharp as it arrives; the stretch being looked at comes first
     const left = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]); if (net) await Promise.race([net, pause(2500)]);
-    while (left.size) { const c = Math.min(9, Math.floor((cur + 8) / 39)), n = [...left].sort((a, b) => Math.abs(a - c - .1) - Math.abs(b - c - .1))[0]; left.delete(n); const list = await get('m/' + n + '.json?v=5', 'json'); if (list) { list.forEach((b, q) => { hi[n * 39 + q] = pic(b); }); wake(); } }
+    while (left.size) { const c = Math.min(9, Math.floor((cur + 8) / 39)), n = [...left].sort((a, b) => Math.abs(a - c - .1) - Math.abs(b - c - .1))[0]; left.delete(n); const list = await get('m/' + n + '.json?v=6', 'json'); if (list) { list.forEach((b, q) => { hi[n * 39 + q] = pic(b); }); wake(); } }
     return;
   }
-  const next = () => { const c = Math.round(cur); for (let d = 0; d < N; d++) for (const i of [c + d * way, c - (d >> 2) * way]) if (i >= 0 && i < N && !asked.has(i)) { asked.add(i); return i; } return -1; };
-  await Promise.all(Array.from({ length: 14 }, async (_, w) => { while (w > 7 && light) await pause(40); for (let i; (i = next()) >= 0;) await sharpOne(i); }));
+  const next = () => { const c = Math.max(0, Math.min(N - 1, Math.round(cur + vel * (hi[Math.min(N - 1, Math.round(cur) + 6)] ? .2 : 1.3)))); // aim at where the visitor will be when it arrives
+    for (let d = 0; d < N; d++) for (const i of [c + d * way, c - (d >> 2) * way]) if (i >= 0 && i < N && !asked.has(i)) { asked.add(i); return i; } return -1; };
+  await Promise.all(Array.from({ length: 14 }, async (_, w) => { while (w > 2 && light) await pause(40); for (let i; (i = next()) >= 0;) await sharpOne(i); }));
 }
 // A picture is ready when its best available version is prepared.
 const ready = i => { const b = sharp.get(i); return b && (b.full || !hi[i]); };
@@ -134,10 +136,13 @@ async function decode(i) {
 const flow = Array(N), FW = 144, FH = 81;
 async function flows() {
   if (typeof DecompressionStream === 'undefined') return;
-  await Promise.all([0, 1].map(async w => { for (let n = w; n < 26; n += 2) {
-    const t = await get('f/' + n + '.json?v=5', 'json'); if (!t) continue;
+  const left = new Set(Array(26).keys());
+  await Promise.all([0, 1].map(async () => { while (left.size) { // a stretch gets its motion as soon as its pictures are in, nearest first
+    const c = (cur + 5 * way) / 15 - .5, all = hi.every(Boolean), n = [...left].sort((a, b) => Math.abs(a - c) - Math.abs(b - c)).find(n => { if (all) return true; for (let q = n * 15; q < Math.min(N, n * 15 + 16); q++) if (!hi[q]) return false; return true; });
+    if (n === undefined) { await pause(80); continue; } left.delete(n);
+    const t = await get('f/' + n + '.json?v=6', 'json'); if (!t) continue;
     try {
-      const z = new Int8Array(await new Response(new Blob([Uint8Array.from(atob(t), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()), P = FW * FH;
+      const z = new Int8Array(await new Response(new Blob([bytes(t)]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()), P = FW * FH;
       for (let q = 0; q * P * 4 < z.length; q++) {
         const o = new Float32Array(P * 4); // stored as differences between neighbours, square-rooted; turned into parts of the picture's size
         for (let c = 0; c < 4; c++) for (let y = 0, k = 0; y < FH; y++) for (let x = 0, v = 0; x < FW; x++, k++) { v = (v + z[(q * 4 + c) * P + k]) << 24 >> 24; o[k * 4 + c] = v * Math.abs(v) / 25 / (c & 1 ? 540 : 960); }
@@ -145,6 +150,19 @@ async function flows() {
       }
     } catch { } wake();
   } }));
+}
+// e/ holds the real picture half way between every two, for computers: it comes last and makes slow scrolling exact.
+const mid = Array(N), midB = new Map(), midBusy = new Set();
+async function mids() {
+  if (small || !U || navigator.connection?.saveData) return; const left = new Set(Array(39).keys());
+  await Promise.all([0, 1, 2].map(async () => { while (left.size) {
+    const c = cur / 10 - .5, n = [...left].sort((a, b) => Math.abs(a - c) - Math.abs(b - c))[0]; left.delete(n);
+    const list = await get('e/' + n + '.json?v=6', 'json'); if (list) list.forEach((b, q) => { mid[n * 10 + q] = pic(b); }); await pause(30);
+  } }));
+}
+async function decodeMid(i) {
+  if (!mid[i] || midB.has(i) || midBusy.has(i) || midBusy.size > 2) return;
+  midBusy.add(i); try { midB.set(i, await createImageBitmap(mid[i])); } catch { mid[i] = null; } midBusy.delete(i);
 }
 function size() {
   const r = Math.min(devicePixelRatio || 1, 2), b = $('#stage').getBoundingClientRect(); if (!b.width) return;
@@ -194,7 +212,7 @@ function best(i) {
 const VS = `#version 300 es
 in vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }`;
 const FS = `#version 300 es
-precision highp float; uniform sampler2D A, B, M; uniform vec4 R; uniform vec2 V, Z; uniform float s, t, tall, up; out vec4 o;
+precision highp float; uniform sampler2D A, B, C, M; uniform vec4 R; uniform vec2 V, Z; uniform float s, t, tall, up, half_; out vec4 o;
 vec3 cub(sampler2D T, vec2 u) { // sharp enlarging for screens with more pixels than the picture
   vec2 q = u * Z, c = floor(q - .5) + .5, f = q - c, a = f * (-.5 + f * (1. - .5 * f)), b = 1. + f * f * (-2.5 + 1.5 * f), d = f * (.5 + f * (2. - 1.5 * f)), e = f * f * (-.5 + .5 * f), m = b + d, x = d / m;
   vec2 p0 = (c - 1.) / Z, p1 = (c + x) / Z, p2 = (c + 2.) / Z;
@@ -207,8 +225,13 @@ void main() {
   if (tall > .5) { k = clamp(u.y / .16, 0., 1.) * clamp((1. - u.y) / .16, 0., 1.); if (k <= 0.) { o = vec4(0.); return; } }
   u = clamp(u, 0., 1.); vec3 c;
   if (t <= 0.) c = px(A, u); else {
-    vec4 m = texture(M, u); vec3 a = t < .6 ? px(A, u + m.xy * 2. * t) : vec3(0.), b = t > .4 ? px(B, u + m.zw * 2. * (1. - t)) : vec3(0.);
-    c = mix(a, b, smoothstep(.4, .6, t)); // nearly always one untouched HD picture, moved: averaging two would soften it
+    // Always one HD picture, moved a little (averaging two would soften it): the nearest of the two, or of three when the half-way picture is there.
+    vec4 m = texture(M, u); float p = half_ > .5 ? .25 : .5, q = 1. - p, e = .07;
+    vec3 a = t < p + e ? px(A, u + m.xy * 2. * t) : vec3(0.), b = t > q - e ? px(B, u + m.zw * 2. * (1. - t)) : vec3(0.);
+    if (half_ < .5) c = mix(a, b, smoothstep(p - e, p + e, t)); else {
+      vec3 h = t > p - e && t < q + e ? px(C, u - (t < .5 ? m.xy * (1. - 2. * t) : m.zw * (2. * t - 1.))) : vec3(0.);
+      c = mix(mix(a, h, smoothstep(p - e, p + e, t)), b, smoothstep(q - e, q + e, t));
+    }
   }
   o = vec4(c * k, k);
 }`;
@@ -218,13 +241,13 @@ function setup() {
   const pr = g.createProgram(); for (const [k, src] of [[g.VERTEX_SHADER, VS], [g.FRAGMENT_SHADER, FS]]) { const h = g.createShader(k); g.shaderSource(h, src); g.compileShader(h); g.attachShader(pr, h); }
   g.bindAttribLocation(pr, 0, 'p'); g.linkProgram(pr); g.useProgram(pr);
   g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
-  U = Object.fromEntries(['A', 'B', 'M', 'R', 'V', 'Z', 's', 't', 'tall', 'up'].map(n => [n, g.getUniformLocation(pr, n)])); g.uniform1i(U.M, 7);
+  U = Object.fromEntries(['A', 'B', 'C', 'half_', 'M', 'R', 'V', 'Z', 's', 't', 'tall', 'up'].map(n => [n, g.getUniformLocation(pr, n)])); g.uniform1i(U.M, 7);
   const make = () => { const x = g.createTexture(); g.bindTexture(g.TEXTURE_2D, x); for (const [k, v] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, k, v); return x; };
-  for (let k = 0; k < 5; k++) { g.activeTexture(g.TEXTURE0 + k); tex.push({ x: make(), unit: k, b: null, w: 0, h: 0, used: 0 }); }
+  for (let k = 0; k < 7; k++) { g.activeTexture(g.TEXTURE0 + k); tex.push({ x: make(), unit: k, b: null, w: 0, h: 0, used: 0 }); }
   g.activeTexture(g.TEXTURE7); flowTex = make();
 }
 cv.addEventListener('webglcontextlost', e => e.preventDefault()); cv.addEventListener('webglcontextrestored', () => { setup(); wake(); });
-let clock = 0, sent = 0;
+let clock = 0, sent = 0, stepAt = -1, stepMid = false;
 // Hands a picture to the graphics chip (once), and says which slot it is in.
 function slot(b) {
   let q = tex.find(x => x.b === b); if (!q) {
@@ -254,11 +277,14 @@ function draw(at_) {
     return;
   }
   sent = 0; g.uniform1i(U.A, slot(a)); g.uniform1i(U.B, t ? slot(b) : tex.find(q => q.b === a).unit);
+  // Use the half-way picture for a whole step or not at all, so nothing switches in the middle of a movement.
+  if (stepAt !== i || t < .15 || t > .85) { stepAt = i; stepMid = !!midB.get(i); } const half = t && stepMid ? midB.get(i) : null;
+  g.uniform1i(U.C, half ? slot(half) : tex.find(q => q.b === a).unit); g.uniform1f(U.half_, half ? 1 : 0);
   if (t && flowAt !== i) { g.activeTexture(g.TEXTURE7); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA16F, FW, FH, 0, g.RGBA, g.FLOAT, flow[i]); flowAt = i; }
   g.viewport(0, 0, cv.width, cv.height); g.uniform4f(U.R, x, y, w, h); g.uniform2f(U.V, cv.width, cv.height); g.uniform2f(U.Z, a.width, a.height); g.uniform1f(U.s, s); g.uniform1f(U.t, t); g.uniform1f(U.tall, P ? 1 : 0); g.uniform1f(U.up, w * s > a.width * 1.02 ? 1 : 0);
   g.drawArrays(g.TRIANGLES, 0, 3);
   // Send the next picture ahead of time, in a frame that had nothing else to send.
-  if (!sent) { const n = sharp.get(way > 0 ? i + 2 : i - 1); if (n?.full) slot(n); }
+  if (!sent) { const n = sharp.get(way > 0 ? i + 2 : i - 1); if (n?.full) slot(n); const e = Math.abs(vel) < 45 && midB.get(i + way); if (e && !sent) slot(e); }
 }
 setup();
 const beats = $$('.beat').map(e => {
@@ -309,6 +335,8 @@ function tick(t) {
   if (scrollY < story.offsetHeight) {
     for (const k of sharp.keys()) { const d = (k - i) * way; if (d > 27 || d < -8) { sharp.get(k).close(); sharp.delete(k); } }
     for (let k = 0; k < 24; k++) { if (hi[i + k * way] || k < 12) decode(i + k * way); if (k < 6) decode(i - k * way); }
+    if (mid.length && Math.abs(vel) < 45) for (let k = 0; k < 5; k++) decodeMid(Math.floor(cur) + k * way);
+    for (const k of midB.keys()) { const d = (k - i) * way; if (d > 8 || d < -4) { midB.get(k).close(); midB.delete(k); } }
     draw(cur); words(cur * 2 + 1);
   }
   if ((cur !== aim || (aim !== Math.round(goal) && !calm)) && scrollY < story.offsetHeight + innerHeight) wake(); else { last = 0; vel = 0; }
