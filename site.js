@@ -39,8 +39,7 @@ function bars(box, list) {
 bars($('#homebars'), [ROUTES[0], ROUTES[1], ROUTES[2], ROUTES[4], ROUTES[5], ROUTES[6]]);
 bars($('#allbars'), ROUTES);
 // Each service has its own moment from the 3D story beside it (picture number in d/).
-const SHOTS = [200, 109, 152, 390, 176, 238, 214, 322];
-SERVICES.forEach(([h, p], i) => { const d = el('div'); d.append(el('h2', '', h), el('p', '', p)); $('#svc').append(d); const m = el('img'); m.alt = ''; m.loading = 'lazy'; m.src = 'd/' + String(SHOTS[i]).padStart(4, '0') + '.webp?v=7'; $('#pics').append(m); });
+SERVICES.forEach(([h, p], i) => { const d = el('div'); d.append(el('h2', '', h), el('p', '', p)); $('#svc').append(d); const m = el('i'); m.style.cssText = `--n:${i % 4};--p:${i};--a:url(a/services-${i < 4 ? 1 : 2}.webp)`; $('#pics').append(m); });
 // The item nearest the middle of the screen is the bright one, and brings its picture.
 const spot = $$('.svc,.vals').map(b => [...b.children]);
 function lit() {
@@ -91,6 +90,19 @@ function menu(o) { top_.classList.toggle('open', o); $('#menu').setAttribute('ar
 $('#menu').addEventListener('click', () => menu(!top_.classList.contains('open')));
 addEventListener('keydown', e => e.key === 'Escape' && menu(false));
 document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (a && e.detail) a.blur(); if (a && a.hash === location.hash) { e.preventDefault(); route(); } });
+
+/* ---------- media page: a photo opens large, with arrows, keys and swipe ---------- */
+const look = $('#look'), shots = $$('.shots button'); let shot = 0;
+function enlarge(n) {
+  shot = (n + shots.length) % shots.length; const i = shots[shot].firstElementChild, b = look.firstElementChild;
+  b.src = i.src; b.alt = i.alt; b.nextElementSibling.textContent = shots[shot].nextElementSibling.textContent; if (!look.open) look.showModal();
+}
+shots.forEach((b, n) => b.addEventListener('click', () => enlarge(n)));
+look.addEventListener('click', e => { const c = e.target.className; c === 'b' ? enlarge(shot - 1) : c === 'f' ? enlarge(shot + 1) : e.target.tagName !== 'IMG' && look.close(); });
+look.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') enlarge(shot - 1); if (e.key === 'ArrowRight') enlarge(shot + 1); });
+let swipe = 0; look.addEventListener('touchstart', e => { swipe = e.touches[0].clientX; }, { passive: true });
+look.addEventListener('touchend', e => { const d = e.changedTouches[0].clientX - swipe; if (Math.abs(d) > 50) enlarge(shot + (d < 0 ? 1 : -1)); });
+addEventListener('hashchange', () => look.open && look.close());
 
 /* ---------- 3D story: frames moved by scrolling ---------- */
 const N = 390, END = 780, story = $('#story'), cv = $('#film');
