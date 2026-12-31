@@ -147,7 +147,7 @@ async function flows() {
 }
 function size() {
   const r = Math.min(devicePixelRatio || 1, 2), b = $('#stage').getBoundingClientRect(); if (!b.width) return;
-  W = b.width; H = b.height; cv.width = Math.round(Math.min(W * r, 2560)); cv.height = Math.round(cv.width * H / W); phone(); wake();
+  W = b.width; H = b.height; cv.width = Math.round(Math.min(W * r, 3200)); cv.height = Math.round(cv.width * H / W); phone(); wake();
 }
 // Text and picture never share space. Where the blue container is in the picture: [frame, left, right] as parts of the picture's width.
 const BOX = [[1, .262, .77], [17, .243, .74], [33, .216, .745], [65, .208, .762], [81, .235, .74], [97, .30, .70], [129, .295, .72], [177, .272, .795], [209, .257, .78], [241, .243, .77], [270, .228, .86], [305, .21, .86], [337, .192, .86], [369, .18, .82], [401, .178, .835], [433, .187, .87], [449, .197, .888], [465, .207, .835], [497, .239, .765], [529, .272, .735], [561, .309, .705], [593, .353, .693], [625, .376, .62], [657, .406, .62], [689, .45, .637], [721, .463, .625], [780, .44, .59]];
@@ -206,8 +206,8 @@ void main() {
   if (tall > .5) { k = clamp(u.y / .16, 0., 1.) * clamp((1. - u.y) / .16, 0., 1.); if (k <= 0.) { o = vec4(0.); return; } }
   u = clamp(u, 0., 1.); vec3 c;
   if (t <= 0.) c = px(A, u); else {
-    vec2 m = texture(M, u).xy; vec3 a = px(A, u - m * t), b = px(B, u + m * (1. - t));
-    float d = smoothstep(.06, .2, max(max(abs(a.r - b.r), abs(a.g - b.g)), abs(a.b - b.b))); c = mix(a, b, mix(t, smoothstep(.35, .65, t), d));
+    vec2 m = texture(M, u).xy; vec3 a = t < .6 ? px(A, u - m * t) : vec3(0.), b = t > .4 ? px(B, u + m * (1. - t)) : vec3(0.);
+    c = mix(a, b, smoothstep(.4, .6, t)); // nearly always one untouched HD picture, moved: averaging two would soften it
   }
   o = vec4(c * k, k);
 }`;
@@ -295,7 +295,7 @@ function tick(t) {
     // How far ahead is prepared: the glide slows down gently when little is ready, and never jumps or halts.
     const base = way > 0 ? Math.floor(cur) : Math.ceil(cur); let any = 0, full = 0, k = 1;
     for (; k < 25; k++) { const j = base + k * way; if (j < 0 || j >= N) { any = full = 99; break; } if (!sharp.has(j) && !gone[j]) break; any = k; if (full === k - 1 && (ready(j) && sharp.get(j)?.full)) full = k; }
-    const part = Math.abs(cur - base), top = Math.max(8, Math.min(110, Math.max((full - part) * 9, Math.min(60, (any - part) * 9))));
+    const part = Math.abs(cur - base), top = Math.max(8, Math.min(110, Math.max((full - part) * 9, Math.min(30, (any - part) * 9))));
     // A damped spring: speed always changes smoothly, at the start, on the way and at the end.
     const T = .13, w = 2 / T, x = w * dt, e = 1 / (1 + x + .48 * x * x + .235 * x * x * x), d = Math.max(-top * T, Math.min(top * T, cur - aim)), to = cur - d, m = (vel + w * d) * dt;
     vel = (vel - w * m) * e; let next = to + (d + m) * e;
