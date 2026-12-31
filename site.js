@@ -27,11 +27,13 @@ const SERVICES = [
   ['Itemized quotes', 'Every charge shown with its unit, currency and validity.'],
   ['Dedicated customer service', 'A specialist LCL import team that keeps you updated until release.']
 ];
+// "45 – 50": the dash gets air on both sides, in every size.
+const range = (e, t) => { const [a, b] = t.split('–'); e.textContent = ''; e.append(...(b ? [a, el('i', 'dash', '–'), b] : [a])); return e; };
 const days = r => r[2] == null ? 'On request' : (r[2] === r[3] ? r[2] : r[2] + '–' + r[3]) + ' days';
 function bars(box, list) {
   for (const r of list) {
     const d = el('div', 'bar'), b = el('b', '', r[0]), s = el('span'), i = el('i');
-    b.append(el('small', '', r[1])); i.style.width = (r[3] || 0) / 50 * 100 + '%'; s.append(i); d.append(b, s, el('em', '', days(r))); box.append(d);
+    b.append(el('small', '', r[1])); i.style.width = (r[3] || 0) / 50 * 100 + '%'; s.append(i); d.append(b, s, range(el('em'), days(r))); box.append(d);
   }
 }
 bars($('#homebars'), [ROUTES[0], ROUTES[1], ROUTES[2], ROUTES[4], ROUTES[5], ROUTES[6]]);
@@ -54,10 +56,12 @@ const from = $('#from'), C = ROUTES.flatMap(r => r[4].map(c => [c, r])).sort((a,
 from.append(...C.map(([c]) => el('option', '', c))); from.value = 'Italy';
 function answer() {
   const r = C.find(c => c[0] === from.value)[1], a = $('#answer');
-  a.replaceChildren(r[2] == null ? el('b', 'ask', 'On') : el('b', '', days(r).replace(' days', '')), ' ', el('em', '', r[2] == null ? 'request' : 'days'));
+  a.replaceChildren(r[2] == null ? el('b', 'ask', 'On') : range(el('b'), days(r).replace(' days', '')), ' ', el('em', '', r[2] == null ? 'request' : 'days'));
   const port = r[1].startsWith('Via') ? r[1] : 'Loading at ' + r[0]; a.append(el('small', '', (r[2] == null ? '' : 'to Alexandria. ') + port + '.'));
 }
 from.addEventListener('change', answer); answer();
+// Chosen with a mouse or finger: no focus frame stays behind. With the keyboard it stays, so the place is not lost.
+{ let tap = false; from.addEventListener('pointerdown', () => { tap = true; from.classList.add('tap'); }); from.addEventListener('keydown', () => { tap = false; from.classList.remove('tap'); }); from.addEventListener('blur', () => from.classList.remove('tap')); from.addEventListener('change', () => { if (tap) from.blur(); tap = false; }); }
 for (const p of ['Istanbul', 'Genoa', 'Barcelona', 'Castellón', 'Nhava Sheva', 'Hamburg', 'Shanghai', 'Ningbo', 'Qingdao', 'Hong Kong', 'Guangzhou', 'Shenzhen', 'Singapore', 'Ho Chi Minh', 'Bangkok', 'Port Klang', 'Manila']) { const o = el('option'); o.value = p; $('#ports').append(o); }
 
 /* ---------- space slider ---------- */
